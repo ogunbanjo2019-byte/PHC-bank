@@ -20,7 +20,7 @@
   let activeHolderName = getSavedHolderName();
 
   const FALLBACK_TRANSACTIONS = [
-    { description: 'Opening Account Balance — PERELLI JENNA MARIE', date: '2026-11-18', category: 'Deposit', amount: 190300.00, currency: 'USD', status: 'completed' },
+    { description: 'Opening Account Balance — PERELLI JENNA MARIE', date: '2026-11-18', category: 'Deposit', amount: 20.00, currency: 'USD', status: 'completed' },
     { description: 'Fee & Transaction Notice — Please kindly pay the amount currently due to proceed.', date: '2026-11-20', category: 'Fees', amount: -143.00, currency: 'USD', status: 'pending' },
     { description: 'Withdrawal Request — Amount Due: $143', date: '2026-11-22', category: 'Withdrawal', amount: -143.00, currency: 'USD', status: 'failed' },
     { description: 'Account Settlement Credit', date: '2026-11-23', category: 'Transfer', amount: 143.00, currency: 'USD', status: 'completed' }
