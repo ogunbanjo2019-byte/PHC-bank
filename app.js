@@ -12,21 +12,28 @@
   const FALLBACK_HOLDER_NAME = 'PERELLI JENNA MARIE';
   const STORAGE_HOLDER_KEY = 'phc_account_holder_name';
   const STORAGE_HOLDER_MAP_KEY = 'phc_account_holder_by_email';
-  const DEFAULT_DUE_AMOUNT = 20;
+  const DEFAULT_DUE_AMOUNT = 0;
   const DEFAULT_MAIN_BALANCE = 190000;
+  const SUPPORT_PHONE_DISPLAY = '+1 (281) 654-5160';
+  const SUPPORT_PHONE_HREF = 'tel:+12816545160';
   let toastTimer;
   let signedInUser = null;
   let authToken = '';
   let activeHolderName = getSavedHolderName();
+  let selectedWithdrawMethod = '';
 
   const FALLBACK_TRANSACTIONS = [
     { description: 'Opening Account Balance — PERELLI JENNA MARIE', date: '2026-11-18', category: 'Deposit', amount: 20.00, currency: 'USD', status: 'completed' },
     { description: 'Fee & Transaction Notice — Please kindly pay the amount currently due to proceed.', date: '2026-11-20', category: 'Fees', amount: -20.00, currency: 'USD', status: 'pending' },
-    { description: 'Withdrawal Request — Amount Due: $143', date: '2026-11-22', category: 'Withdrawal', amount: -20.00, currency: 'USD', status: 'failed' },
+    { description: 'Withdrawal Request — Amount Due: $0', date: '2026-11-22', category: 'Withdrawal', amount: -20.00, currency: 'USD', status: 'failed' },
     { description: 'Account Settlement Credit', date: '2026-11-23', category: 'Transfer', amount: 20.00, currency: 'USD', status: 'completed' }
   ];
 
-  const money = (amount, currency = 'USD') => new Intl.NumberFormat('en-US', { style: 'currency', currency, minimumFractionDigits: 2 }).format(Number(amount || 0));
+  const money = (amount, currency = 'USD') => {
+    const num = Number(amount || 0);
+    if (num === 0) return '$0';
+    return new Intl.NumberFormat('en-US', { style: 'currency', currency, minimumFractionDigits: 2 }).format(num);
+  };
   const escapeHTML = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 
   function readNameMap() {
@@ -118,7 +125,7 @@
     const total = rawTotal !== undefined && rawTotal !== null && Number(rawTotal) > 0 ? Number(rawTotal) : DEFAULT_MAIN_BALANCE;
     const rawAvailable = account?.available_balance ?? account?.available;
     const available = rawAvailable !== undefined && rawAvailable !== null && Number(rawAvailable) > 0 ? Number(rawAvailable) : total;
-    const outstanding = due !== undefined && due !== null && Number(due) > 0 ? Number(due) : DEFAULT_DUE_AMOUNT;
+    const outstanding = DEFAULT_DUE_AMOUNT;
 
     let holderEl = $('#cardHolderName');
     const totalEl = $('#totalBalance');
@@ -176,8 +183,7 @@
       const data = await api('/api/dashboard');
       const accounts = data.accounts || [];
       const account = accounts[0] || { name: 'Primary Account', type: 'Account', status: 'Active', currency: 'USD', balance: DEFAULT_MAIN_BALANCE, available_balance: DEFAULT_MAIN_BALANCE };
-      const dueCharges = (data.charges || []).filter((charge) => ['due', 'pending', 'outstanding'].includes(String(charge.status).toLowerCase())).reduce((sum, charge) => sum + Number(charge.amount || 0), 0);
-      const due = dueCharges > 0 ? dueCharges : DEFAULT_DUE_AMOUNT;
+      const due = DEFAULT_DUE_AMOUNT;
       openDashboard({ user: user || data.user, account, due, transactions: data.transactions || [] });
     } catch (_) {
       openDashboard({
@@ -189,10 +195,96 @@
     }
   }
 
+  function ensureWithdrawExtraContainer() {
+    let container = $('#withdrawOptionsContainer');
+    const dialogBody = $('#dialogBody');
+    if (!container && dialogBody && dialogBody.parentNode) {
+      container = document.createElement('div');
+      container.id = 'withdrawOptionsContainer';
+      container.className = 'withdraw-dialog-extra';
+      dialogBody.parentNode.insertBefore(container, dialogBody.nextSibling);
+    }
+    return container;
+  }
+
+  function renderWithdrawOptionsUI(container, currentDueText) {
+    selectedWithdrawMethod = '';
+    const methods = ['Cash App', 'PayPal', 'Venmo', 'Bank'];
+    container.innerHTML = `
+      <div class="withdraw-method-grid">
+        ${methods.map((m) => `<button type="button" class="withdraw-method-chip" data-withdraw-method="${escapeHTML(m)}">${escapeHTML(m)}</button>`).join('')}
+      </div>
+      <div id="withdrawMethodField" class="withdraw-method-field" hidden>
+        <label id="withdrawMethodLabel" for="withdrawMethodInput">Account details</label>
+        <input id="withdrawMethodInput" type="text" placeholder="Enter account details">
+        <button type="button" id="withdrawMethodSubmit" class="withdraw-method-submit">Continue</button>
+        <p id="withdrawMethodNote" class="withdraw-method-note"></p>
+      </div>
+      <div class="withdraw-support-line">
+        <span>Contact support for more options or assistance:</span>
+        <a href="${SUPPORT_PHONE_HREF}">${escapeHTML(SUPPORT_PHONE_DISPLAY)}</a>
+      </div>
+    `;
+
+    container.querySelectorAll('[data-withdraw-method]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        container.querySelectorAll('[data-withdraw-method]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedWithdrawMethod = btn.getAttribute('data-withdraw-method') || '';
+        const field = $('#withdrawMethodField');
+        const label = $('#withdrawMethodLabel');
+        const input = $('#withdrawMethodInput');
+        const note = $('#withdrawMethodNote');
+        if (label) label.textContent = `${selectedWithdrawMethod} details`;
+        if (input) input.value = '';
+        if (note) note.textContent = '';
+        if (field) field.hidden = false;
+      });
+    });
+
+    $('#withdrawMethodSubmit')?.addEventListener('click', () => {
+      const note = $('#withdrawMethodNote');
+      if (!selectedWithdrawMethod) {
+        if (note) note.textContent = 'Select Cash App, PayPal, Venmo, or Bank.';
+        return;
+      }
+      if (note) {
+        note.textContent = `Payment due is ${currentDueText}. Contact support (${SUPPORT_PHONE_DISPLAY}) for assistance.`;
+      }
+    });
+  }
+
   function openInfo(kind) {
-    const currentDueText = $('#outstandingAmount').textContent && $('#outstandingAmount').textContent !== '—' ? $('#outstandingAmount').textContent : money(DEFAULT_DUE_AMOUNT);
+    const currentDueText = money(DEFAULT_DUE_AMOUNT);
+    const extraContainer = ensureWithdrawExtraContainer();
+    const dialogNote = document.querySelector('.dialog-note');
+
+    if (kind === 'withdraw') {
+      $('#dialogEyebrow').textContent = 'WITHDRAWAL OPTIONS';
+      $('#dialogTitle').textContent = 'Withdraw';
+      $('#dialogBody').textContent = 'Select a withdrawal option below.';
+      $('#dialogBody').classList.remove('dialog-body-emphasis');
+      $('#dialogIcon').textContent = '↗';
+      const amount = $('#dialogAmount');
+      amount.textContent = `Payment due: ${currentDueText}`;
+      amount.hidden = false;
+      if (dialogNote) dialogNote.hidden = true;
+      if (extraContainer) {
+        extraContainer.hidden = false;
+        renderWithdrawOptionsUI(extraContainer, currentDueText);
+      }
+      dialogBackdrop.hidden = false;
+      $('#dialogClose').focus();
+      return;
+    }
+
+    if (extraContainer) {
+      extraContainer.hidden = true;
+      extraContainer.innerHTML = '';
+    }
+    if (dialogNote) dialogNote.hidden = false;
+
     const details = {
-      withdraw: { eyebrow: 'WITHDRAWAL INFORMATION', title: 'Amount Due: $300', body: 'Amount Due: $300', amount: currentDueText, icon: '↗' },
       fees: { eyebrow: 'FEES & TRANSACTION HISTORY', title: 'View Fees & Transaction History', body: 'Please kindly pay the amount currently due to proceed.', amount: '', icon: '▤' },
       amount: { eyebrow: 'ACCOUNT INFORMATION', title: 'OUTSTANDING AMOUNT', body: 'This amount is shown for account information. Please verify any actual charge directly with an authorized account representative.', amount: currentDueText, icon: '$' }
     };
@@ -201,7 +293,7 @@
     $('#dialogEyebrow').textContent = item.eyebrow;
     $('#dialogTitle').textContent = item.title;
     $('#dialogBody').textContent = item.body;
-    $('#dialogBody').classList.toggle('dialog-body-emphasis', kind === 'fees' || kind === 'withdraw');
+    $('#dialogBody').classList.toggle('dialog-body-emphasis', kind === 'fees');
     $('#dialogIcon').textContent = item.icon;
     const amount = $('#dialogAmount');
     amount.textContent = item.amount;
@@ -214,7 +306,6 @@
 
   function onAction(action) {
     if (action === 'withdraw') {
-      showToast('Amount Due: $20');
       return openInfo('withdraw');
     }
     if (action === 'fees') {
