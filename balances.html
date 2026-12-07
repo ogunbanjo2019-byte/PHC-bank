@@ -8,6 +8,167 @@
   <link rel="stylesheet" href="/styles.css">
   <script src="/config.js"></script>
   <script src="/auth-guard.js" defer></script>
+  <style>
+    .due-action-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .due-withdraw-btn {
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: #2362c9;
+      color: #ffffff;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .due-withdraw-btn:hover {
+      background: #1b4fa3;
+    }
+
+    .withdraw-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .withdraw-modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .withdraw-modal-card {
+      width: 100%;
+      max-width: 420px;
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+    }
+
+    .withdraw-modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .withdraw-modal-header h3 {
+      margin: 0;
+      font-size: 1.15rem;
+    }
+
+    .withdraw-close-btn {
+      background: transparent;
+      border: none;
+      font-size: 1.5rem;
+      line-height: 1;
+      cursor: pointer;
+      color: #475569;
+    }
+
+    .withdraw-due-banner {
+      background: #f1f5f9;
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      font-size: 0.95rem;
+    }
+
+    .withdraw-options-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .withdraw-option-btn {
+      padding: 11px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #f8fafc;
+      color: #0f172a;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .withdraw-option-btn.is-selected {
+      border-color: #2362c9;
+      background: #eff6ff;
+      color: #1d4ed8;
+    }
+
+    .withdraw-form-panel {
+      display: none;
+      margin-bottom: 14px;
+    }
+
+    .withdraw-form-panel.is-visible {
+      display: block;
+    }
+
+    .withdraw-form-panel label {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .withdraw-form-panel input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 9px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      font-size: 0.95rem;
+    }
+
+    .withdraw-submit-btn {
+      width: 100%;
+      padding: 10px 14px;
+      border: none;
+      border-radius: 8px;
+      background: #2362c9;
+      color: #ffffff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .withdraw-feedback {
+      margin-top: 8px;
+      font-size: 0.85rem;
+      color: #b45309;
+      min-height: 1.2em;
+    }
+
+    .withdraw-support-box {
+      border-top: 1px solid #e2e8f0;
+      padding-top: 12px;
+      font-size: 0.875rem;
+      color: #334155;
+      text-align: center;
+    }
+
+    .withdraw-support-box a {
+      display: inline-block;
+      margin-top: 4px;
+      font-weight: 700;
+      color: #2362c9;
+      text-decoration: none;
+    }
+  </style>
 </head>
 <body>
   <div class="standalone-page">
@@ -46,7 +207,10 @@
           </div>
           <div class="balance-hero-stat">
             <span>Amount currently due</span>
-            <strong id="detailDue">$143.00</strong>
+            <div class="due-action-row">
+              <strong id="detailDue">$0</strong>
+              <button type="button" class="due-withdraw-btn" id="openWithdrawModalBtn">Withdraw</button>
+            </div>
           </div>
         </div>
       </section>
@@ -73,7 +237,7 @@
           <div class="balance-breakdown-row">
             <span class="balance-row-icon due-row-icon">!</span>
             <span class="balance-row-label"><strong>Amount currently due</strong><small>Outstanding amount</small></span>
-            <strong class="balance-row-amount due-row-amount" id="breakdownDue">$300.00</strong>
+            <strong class="balance-row-amount due-row-amount" id="breakdownDue">$0</strong>
           </div>
           <div class="balance-breakdown-row">
             <span class="balance-row-icon status-row-icon">●</span>
@@ -86,17 +250,61 @@
       <a class="button primary history-link" href="/transactions.html">View transaction history <span aria-hidden="true">→</span></a>
     </main>
   </div>
+
+  <!-- Withdraw Modal -->
+  <div class="withdraw-modal-backdrop" id="withdrawModal" role="dialog" aria-modal="true" aria-labelledby="withdrawModalTitle">
+    <div class="withdraw-modal-card">
+      <div class="withdraw-modal-header">
+        <h3 id="withdrawModalTitle">Withdraw Due Balance</h3>
+        <button type="button" class="withdraw-close-btn" id="closeWithdrawModalBtn" aria-label="Close modal">&times;</button>
+      </div>
+
+      <div class="withdraw-due-banner">
+        Payment due: <strong id="modalDueValue">$0</strong>
+      </div>
+
+      <div class="withdraw-options-grid" role="group" aria-label="Withdrawal options">
+        <button type="button" class="withdraw-option-btn" data-option="Cash App">Cash App</button>
+        <button type="button" class="withdraw-option-btn" data-option="PayPal">PayPal</button>
+        <button type="button" class="withdraw-option-btn" data-option="Venmo">Venmo</button>
+        <button type="button" class="withdraw-option-btn" data-option="Bank">Bank</button>
+      </div>
+
+      <div class="withdraw-form-panel" id="withdrawFormPanel">
+        <label for="withdrawAccountInput" id="withdrawAccountLabel">Account details</label>
+        <input type="text" id="withdrawAccountInput" placeholder="Enter account details">
+        <button type="button" class="withdraw-submit-btn" id="submitWithdrawOptionBtn">Submit</button>
+        <div class="withdraw-feedback" id="withdrawFeedback"></div>
+      </div>
+
+      <div class="withdraw-support-box">
+        <div>Contact support for more options or assistance:</div>
+        <a id="withdrawSupportPhone" href="tel:+12816545160">+1 (281) 654-5160</a>
+      </div>
+    </div>
+  </div>
+
   <script src="/balance-page.js" defer></script>
   <script>
     (() => {
       const ACCOUNT_HOLDER_NAME = 'PERELLI JENNA MARIE';
       const MAIN_BALANCE_TEXT = '$20.00';
-      const DUE_AMOUNT_TEXT = '$20.00';
+      const DUE_AMOUNT_TEXT = '$0';
+      const SUPPORT_PHONE_DISPLAY = '+1 (281) 654-5160';
+      const SUPPORT_PHONE_HREF = 'tel:+12816545160';
 
       const setIfEmptyOrZero = (selector, value) => {
         document.querySelectorAll(selector).forEach((el) => {
           const current = el.textContent.trim();
           if (!current || current === '—' || current === '$0.00' || current === 'Account') {
+            el.textContent = value;
+          }
+        });
+      };
+
+      const forceText = (selector, value) => {
+        document.querySelectorAll(selector).forEach((el) => {
+          if (el.textContent.trim() !== value) {
             el.textContent = value;
           }
         });
@@ -110,13 +318,87 @@
         setIfEmptyOrZero('#breakdownTotal', MAIN_BALANCE_TEXT);
         setIfEmptyOrZero('#detailAvailable', MAIN_BALANCE_TEXT);
         setIfEmptyOrZero('#breakdownAvailable', MAIN_BALANCE_TEXT);
-        setIfEmptyOrZero('#detailDue', DUE_AMOUNT_TEXT);
-        setIfEmptyOrZero('#breakdownDue', DUE_AMOUNT_TEXT);
+        forceText('#detailDue', DUE_AMOUNT_TEXT);
+        forceText('#breakdownDue', DUE_AMOUNT_TEXT);
+        forceText('#modalDueValue', DUE_AMOUNT_TEXT);
         setIfEmptyOrZero('#detailAccountStatus', 'Active');
+      };
+
+      const setupWithdrawModal = () => {
+        const modal = document.getElementById('withdrawModal');
+        const openBtn = document.getElementById('openWithdrawModalBtn');
+        const closeBtn = document.getElementById('closeWithdrawModalBtn');
+        const optionBtns = document.querySelectorAll('.withdraw-option-btn');
+        const formPanel = document.getElementById('withdrawFormPanel');
+        const inputLabel = document.getElementById('withdrawAccountLabel');
+        const accountInput = document.getElementById('withdrawAccountInput');
+        const submitBtn = document.getElementById('submitWithdrawOptionBtn');
+        const feedbackEl = document.getElementById('withdrawFeedback');
+        const supportLink = document.getElementById('withdrawSupportPhone');
+
+        if (supportLink) {
+          supportLink.textContent = SUPPORT_PHONE_DISPLAY;
+          supportLink.href = SUPPORT_PHONE_HREF;
+        }
+
+        let selectedOption = '';
+
+        const resetModalState = () => {
+          selectedOption = '';
+          optionBtns.forEach((btn) => btn.classList.remove('is-selected'));
+          formPanel?.classList.remove('is-visible');
+          if (accountInput) accountInput.value = '';
+          if (feedbackEl) feedbackEl.textContent = '';
+        };
+
+        openBtn?.addEventListener('click', () => {
+          resetModalState();
+          forceText('#modalDueValue', DUE_AMOUNT_TEXT);
+          modal?.classList.add('is-open');
+        });
+
+        closeBtn?.addEventListener('click', () => {
+          modal?.classList.remove('is-open');
+        });
+
+        modal?.addEventListener('click', (e) => {
+          if (e.target === modal) {
+            modal.classList.remove('is-open');
+          }
+        });
+
+        optionBtns.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            optionBtns.forEach((b) => b.classList.remove('is-selected'));
+            btn.classList.add('is-selected');
+            selectedOption = btn.dataset.option || '';
+            if (inputLabel) {
+              inputLabel.textContent = `${selectedOption} details`;
+            }
+            if (accountInput) {
+              accountInput.value = '';
+            }
+            if (feedbackEl) {
+              feedbackEl.textContent = '';
+            }
+            formPanel?.classList.add('is-visible');
+          });
+        });
+
+        submitBtn?.addEventListener('click', () => {
+          if (!selectedOption) {
+            if (feedbackEl) feedbackEl.textContent = 'Select Cash App, PayPal, Venmo, or Bank.';
+            return;
+          }
+          if (feedbackEl) {
+            feedbackEl.textContent = `Payment due is ${DUE_AMOUNT_TEXT}. Contact support (${SUPPORT_PHONE_DISPLAY}) for assistance.`;
+          }
+        });
       };
 
       window.addEventListener('DOMContentLoaded', () => {
         syncFigures();
+        setupWithdrawModal();
         const observer = new MutationObserver(syncFigures);
         observer.observe(document.body, { childList: true, subtree: true, characterData: true });
         setTimeout(() => observer.disconnect(), 5000);
