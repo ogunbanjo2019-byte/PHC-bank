@@ -9,32 +9,39 @@
   <script src="/config.js"></script>
   <script src="/auth-guard.js" defer></script>
   <style>
-    .due-action-row {
+    .due-inline-box {
       display: flex;
       align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 6px;
     }
 
-    .due-withdraw-btn {
-      padding: 6px 12px;
-      border-radius: 6px;
-      border: 1px solid rgba(255, 255, 255, 0.35);
-      background: #2362c9;
+    .due-inline-box strong {
+      font-size: 1.5rem;
+      line-height: 1.1;
       color: #ffffff;
-      font-size: 0.85rem;
+    }
+
+    .hero-withdraw-btn {
+      padding: 6px 14px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.38);
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      font-size: 0.9rem;
       font-weight: 600;
       cursor: pointer;
+      transition: background 0.15s ease;
     }
 
-    .due-withdraw-btn:hover {
-      background: #1b4fa3;
+    .hero-withdraw-btn:hover {
+      background: rgba(255, 255, 255, 0.24);
     }
 
     .withdraw-modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.6);
+      background: rgba(15, 23, 42, 0.58);
       display: none;
       align-items: center;
       justify-content: center;
@@ -51,9 +58,10 @@
       max-width: 420px;
       background: #ffffff;
       color: #0f172a;
-      border-radius: 12px;
-      padding: 20px;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
+      border: 1px solid #e2e8f0;
     }
 
     .withdraw-modal-header {
@@ -66,6 +74,8 @@
     .withdraw-modal-header h3 {
       margin: 0;
       font-size: 1.15rem;
+      font-weight: 700;
+      color: #0f172a;
     }
 
     .withdraw-close-btn {
@@ -74,15 +84,17 @@
       font-size: 1.5rem;
       line-height: 1;
       cursor: pointer;
-      color: #475569;
+      color: #64748b;
     }
 
     .withdraw-due-banner {
-      background: #f1f5f9;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
       padding: 10px 12px;
-      border-radius: 8px;
+      border-radius: 10px;
       margin-bottom: 14px;
       font-size: 0.95rem;
+      color: #334155;
     }
 
     .withdraw-options-grid {
@@ -93,14 +105,21 @@
     }
 
     .withdraw-option-btn {
-      padding: 11px 12px;
+      padding: 12px;
       border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      background: #f8fafc;
+      border-radius: 10px;
+      background: #ffffff;
       color: #0f172a;
       font-weight: 600;
+      font-size: 0.95rem;
       cursor: pointer;
       text-align: center;
+      transition: all 0.15s ease;
+    }
+
+    .withdraw-option-btn:hover {
+      border-color: #2362c9;
+      background: #f8fafc;
     }
 
     .withdraw-option-btn.is-selected {
@@ -120,17 +139,18 @@
 
     .withdraw-form-panel label {
       display: block;
-      font-size: 0.875rem;
+      font-size: 0.85rem;
       font-weight: 600;
       margin-bottom: 6px;
+      color: #334155;
     }
 
     .withdraw-form-panel input {
       width: 100%;
       box-sizing: border-box;
-      padding: 9px 10px;
+      padding: 10px 12px;
       border: 1px solid #cbd5e1;
-      border-radius: 8px;
+      border-radius: 10px;
       margin-bottom: 10px;
       font-size: 0.95rem;
     }
@@ -139,11 +159,16 @@
       width: 100%;
       padding: 10px 14px;
       border: none;
-      border-radius: 8px;
+      border-radius: 10px;
       background: #2362c9;
       color: #ffffff;
       font-weight: 600;
+      font-size: 0.95rem;
       cursor: pointer;
+    }
+
+    .withdraw-submit-btn:hover {
+      background: #1b4fa3;
     }
 
     .withdraw-feedback {
@@ -157,7 +182,7 @@
       border-top: 1px solid #e2e8f0;
       padding-top: 12px;
       font-size: 0.875rem;
-      color: #334155;
+      color: #475569;
       text-align: center;
     }
 
@@ -199,17 +224,17 @@
             <p class="balance-account-name"><span id="detailAccountLabel">PERELLI JENNA MARIE</span> <span>·</span> <span id="detailCurrency">USD</span></p>
           </div>
         </div>
-        <strong class="balance-total" id="detailTotal">$20.00</strong>
+        <strong class="balance-total" id="detailTotal">$190,000.00</strong>
         <div class="balance-hero-footer">
           <div class="balance-hero-stat">
             <span>Available balance</span>
-            <strong id="detailAvailable">$20.00</strong>
+            <strong id="detailAvailable">$190,000.00</strong>
           </div>
           <div class="balance-hero-stat">
             <span>Amount currently due</span>
-            <div class="due-action-row">
+            <div class="due-inline-box">
               <strong id="detailDue">$0</strong>
-              <button type="button" class="due-withdraw-btn" id="openWithdrawModalBtn">Withdraw</button>
+              <button type="button" class="hero-withdraw-btn" id="openWithdrawModalBtn">Withdraw</button>
             </div>
           </div>
         </div>
@@ -255,12 +280,12 @@
   <div class="withdraw-modal-backdrop" id="withdrawModal" role="dialog" aria-modal="true" aria-labelledby="withdrawModalTitle">
     <div class="withdraw-modal-card">
       <div class="withdraw-modal-header">
-        <h3 id="withdrawModalTitle">Withdraw Due Balance</h3>
+        <h3 id="withdrawModalTitle">Withdraw</h3>
         <button type="button" class="withdraw-close-btn" id="closeWithdrawModalBtn" aria-label="Close modal">&times;</button>
       </div>
 
       <div class="withdraw-due-banner">
-        Payment due: <strong id="modalDueValue">$0</strong>
+        Amount currently due: <strong id="modalDueValue">$0</strong>
       </div>
 
       <div class="withdraw-options-grid" role="group" aria-label="Withdrawal options">
@@ -273,7 +298,7 @@
       <div class="withdraw-form-panel" id="withdrawFormPanel">
         <label for="withdrawAccountInput" id="withdrawAccountLabel">Account details</label>
         <input type="text" id="withdrawAccountInput" placeholder="Enter account details">
-        <button type="button" class="withdraw-submit-btn" id="submitWithdrawOptionBtn">Submit</button>
+        <button type="button" class="withdraw-submit-btn" id="submitWithdrawOptionBtn">Continue</button>
         <div class="withdraw-feedback" id="withdrawFeedback"></div>
       </div>
 
@@ -288,7 +313,7 @@
   <script>
     (() => {
       const ACCOUNT_HOLDER_NAME = 'PERELLI JENNA MARIE';
-      const MAIN_BALANCE_TEXT = '$20.00';
+      const MAIN_BALANCE_TEXT = '$190,000.00';
       const DUE_AMOUNT_TEXT = '$0';
       const SUPPORT_PHONE_DISPLAY = '+1 (281) 654-5160';
       const SUPPORT_PHONE_HREF = 'tel:+12816545160';
@@ -391,7 +416,7 @@
             return;
           }
           if (feedbackEl) {
-            feedbackEl.textContent = `Payment due is ${DUE_AMOUNT_TEXT}. Contact support (${SUPPORT_PHONE_DISPLAY}) for assistance.`;
+            feedbackEl.textContent = `Amount currently due is ${DUE_AMOUNT_TEXT}. Contact support (${SUPPORT_PHONE_DISPLAY}) for assistance.`;
           }
         });
       };
